@@ -2,7 +2,6 @@
 
 namespace KFoobar\LaravelMeta;
 
-use Exception;
 use Illuminate\Support\Str;
 
 class TagContructor
@@ -12,7 +11,6 @@ class TagContructor
      *
      * @param  string    $key
      * @param  string    $value
-     * @throws Exception
      *
      * @return string
      */
@@ -20,8 +18,8 @@ class TagContructor
     {
         $method = Str::camel(sprintf('get_%s_tag', $key));
 
-        if (!method_exists($this, $method)) {
-            throw new Exception('Tag not supported', 500);
+        if ($method === 'getTag' || !method_exists($this, $method)) {
+            $method = 'getMetaTag';
         }
 
         $data = $this->{$method}($key, $value);
@@ -157,20 +155,25 @@ class TagContructor
      * Generates HTML tag from pattern.
      *
      * @param string $pattern
-     * @param array  $data
+     * @param array|string $data
      *
      * @return string
      */
-    private function construct(string $pattern, $data)
+    private function construct(string $pattern, $data): string
     {
         if (is_array($data)) {
-            $data = array_map(function ($key, $value) {
-                return sprintf('%s="%s"', $key, $value);
+            $data = array_map(function (string $key, string $value): string {
+                return sprintf('%s="%s"', $key, self::escape($value));
             }, array_keys($data), $data);
         } else {
-            $data = [$data];
+            $data = [self::escape($data)];
         }
 
         return sprintf($pattern, implode(' ', $data)) . "\n";
+    }
+
+    public static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', false);
     }
 }
