@@ -1,6 +1,6 @@
 # Laravel package to manage meta and title tags
 
-This package makes it easier to work with HTML meta and title tags in Laravel 5.5 through Laravel 8.
+This package makes it easier to work with HTML meta and title tags in Laravel 12 and 13 on PHP 8.3 or later.
 
 The package can be used in any controller with the facade or in any blade file with the facade or the blade directives.
 
@@ -11,36 +11,20 @@ The package supports most meta tags. It also supports the `<title>` tag and the 
 Begin by installing the package with Composer from your command line:
 
 ```
-$ composer require kfoobar/laravel-meta
+$ composer require kfoobar/laravel-meta:^2.0
 ```
 
-### Laravel 5.5 or later
+### Package discovery
 
 If you use auto-discovery, you don't need to do anything more to enable the package.
 
 ### Manual registration
 
-If you disable auto-discovery, register the service provider in `config/app.php`:
-
-```php
-'providers' => [
-    '...',
-    KFoobar\LaravelMeta\MetaServiceProvider::class,
-];
-```
-
-Also add the facade to the same config file:
-
-```php
-'aliases' => [
-    '...',
-    'Meta'    => KFoobar\LaravelMeta\Facades\Meta::class,
-];
-```
+Register `KFoobar\LaravelMeta\MetaServiceProvider::class` in `bootstrap/providers.php` if you disable discovery. Import `KFoobar\LaravelMeta\Facades\Meta` when using the facade from PHP.
 
 ## Upgrading
 
-Clear compiled Blade views after updating the package so the updated directives take effect.
+Use `TagConstructor` for direct construction. The original `TagContructor` name remains available as a deprecated alias class. The facade and constructor injection of `KFoobar\LaravelMeta\Meta` use the same request-scoped state. Clear compiled Blade views after updating the package so the updated directives take effect.
 
 ```sh
 php artisan view:clear
@@ -202,4 +186,4 @@ Contributions are welcome!
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+The MIT License (MIT). Please see [License File](LICENSE) for more information.

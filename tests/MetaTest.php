@@ -6,6 +6,7 @@ use Illuminate\Support\HtmlString;
 use KFoobar\LaravelMeta\Facades\Meta;
 use KFoobar\LaravelMeta\MetaServiceProvider;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class MetaTest extends TestCase
 {
@@ -76,9 +77,7 @@ class MetaTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider specialTags
-     */
+    #[DataProvider('specialTags')]
     public function testSpecialTagsEscapeTheirValue(string $key, string $value, string $expected)
     {
         $this->assertSame($expected . "\n", Meta::tag($key, $value));
@@ -127,6 +126,7 @@ class MetaTest extends TestCase
         Meta::setTitle('Title');
 
         $this->assertSame($this->app['meta'], Meta::getFacadeRoot());
+        $this->assertSame($this->app['meta'], $this->app->make(\KFoobar\LaravelMeta\Meta::class));
         $this->assertSame('Title', $this->app['meta']->getTitle());
         $this->assertSame("<meta name=\"csrf-token\" content=\"csrf-token\">\n", Meta::tag('csrf-token'));
     }
