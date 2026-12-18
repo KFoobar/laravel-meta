@@ -1,6 +1,6 @@
 # Laravel package to manage meta and title tags
 
-This package makes it easier to work with HTML meta and title tags in Laravel 5 and Laravel 6.
+This package makes it easier to work with HTML meta and title tags in Laravel 5.5 through Laravel 8.
 
 The package can be used in any controller with the facade or in any blade file with the facade or the blade directives.
 
@@ -18,9 +18,9 @@ $ composer require kfoobar/laravel-meta
 
 If you use auto-discovery, you don't need to do anything more to enable the package.
 
-### Laravel 5.4 or earlier
+### Manual registration
 
-You need to register the service provider with your Laravel application in `config/app.php`:
+If you disable auto-discovery, register the service provider in `config/app.php`:
 
 ```php
 'providers' => [
@@ -37,6 +37,16 @@ Also add the facade to the same config file:
     'Meta'    => KFoobar\LaravelMeta\Facades\Meta::class,
 ];
 ```
+
+## Upgrading
+
+Clear compiled Blade views after updating the package so the updated directives take effect.
+
+```sh
+php artisan view:clear
+```
+
+Pass plain text and raw URLs to metadata setters. `@getMeta`, `@getTag`, and `Meta::tag()` escape values for HTML output and preserve existing HTML entities. Markup in metadata is displayed as text. Move intentional markup into your Blade template. The facade getters return the original value.
 
 ## How to use
 
@@ -150,7 +160,7 @@ When you need the check if any value is set, use the `@hasMeta` directive.
 
 ```php
 @hasMeta('author')
-   <meta name="author" content="@meta('author')">
+   <meta name="author" content="@getMeta('author')">
 @endhasMeta
 ```
 

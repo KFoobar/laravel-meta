@@ -1,4 +1,5 @@
 .phpintel/
+.phpunit.result.cache
 vendor/
 composer.lock
 .DS_Store

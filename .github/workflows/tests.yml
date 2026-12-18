@@ -1,0 +1,76 @@
+name: Package tests
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { laravel: '5.5.50', php: '7.4' }
+          - { laravel: '5.8.38', php: '7.4' }
+          - { laravel: '6.20.45', php: '7.4' }
+          - { laravel: '7.30.7', php: '7.4' }
+          - { laravel: '8.83.29', php: '8.1' }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - run: composer config minimum-stability stable
+      - run: composer validate
+      - name: Allow exact archived test dependencies and retain audit reports
+        run: |
+          composer config --json policy.advisories.ignore '{
+            "laravel/framework": {
+              "constraint": "5.5.50 || 5.8.38 || 6.20.45 || 7.30.7 || 8.83.29",
+              "on-audit": false
+            },
+            "league/commonmark": {
+              "constraint": "1.6.7",
+              "on-audit": false
+            },
+            "league/flysystem": {
+              "constraint": "1.1.10",
+              "on-audit": false
+            },
+            "nesbot/carbon": {
+              "constraint": "1.39.1 || 2.73.0",
+              "on-audit": false
+            },
+            "phpunit/phpunit": {
+              "constraint": "6.5.14",
+              "on-audit": false
+            },
+            "symfony/http-foundation": {
+              "constraint": "3.4.47 || 4.4.49",
+              "on-audit": false
+            },
+            "symfony/http-kernel": {
+              "constraint": "3.4.49 || 4.4.51",
+              "on-audit": false
+            },
+            "symfony/process": {
+              "constraint": "3.4.47 || 4.4.44",
+              "on-audit": false
+            },
+            "symfony/routing": {
+              "constraint": "3.4.47 || 4.4.44",
+              "on-audit": false
+            },
+            "vlucas/phpdotenv": {
+              "constraint": "3.6.10 || 4.3.0",
+              "on-audit": false
+            }
+          }'
+      - run: composer update --no-plugins --prefer-dist --no-interaction --no-progress --with "laravel/framework:${{ matrix.laravel }}"
+      - run: vendor/bin/phpunit

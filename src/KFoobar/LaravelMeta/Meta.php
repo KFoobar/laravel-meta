@@ -2,10 +2,20 @@
 
 namespace KFoobar\LaravelMeta;
 
-use KFoobar\LaravelMeta\TagContructor;
+use KFoobar\LaravelMeta\Support\NullableMetaMethods;
+use KFoobar\LaravelMeta\Support\Php70MetaMethods;
+
+// PHP 7.0 and PHP 8.4 require different syntax for nullable parameters.
+if (PHP_VERSION_ID < 70100) {
+    class_alias(Php70MetaMethods::class, MetaMethods::class);
+} else {
+    class_alias(NullableMetaMethods::class, MetaMethods::class);
+}
 
 class Meta
 {
+    use MetaMethods;
+
     protected $metas = [];
     protected $title;
 
@@ -16,7 +26,7 @@ class Meta
      */
     public function __construct()
     {
-        $this->metas['csrf-token'] = csrf_token();
+        $this->_constructor = new TagContructor();
     }
 
     /**
@@ -43,28 +53,6 @@ class Meta
     }
 
     /**
-     * Sets the title.
-     *
-     * @param string $title
-     */
-    public function setTitle(string $title = null)
-    {
-        $this->title = trim($title);
-    }
-
-    /**
-     * Gets the title.
-     *
-     * @param string $default
-     *
-     * @return string
-     */
-    public function getTitle(string $default = null)
-    {
-        return ($this->title) ? $this->title : $default;
-    }
-
-    /**
      * Sets the value of a propery.
      *
      * @param string $key
@@ -76,34 +64,30 @@ class Meta
     {
         $method = sprintf('set%s', ucfirst($key));
 
-        if (method_exists($this, $method)) {
+        if ($key !== '' && method_exists($this, $method)) {
             $this->{$method}($value);
-        } elseif (property_exists($this, $key)) {
+        } elseif ($this->isMetadataProperty($key)) {
             $this->{$key} = $value;
         } else {
             $this->metas[$key] = $value;
         }
     }
 
-    /**
-     * Gets value of a property.
-     *
-     * @param string $key
-     * @param string $default
-     *
-     * @return mixed
-     */
-    public function get(string $key, string $default = null)
+    private function read(string $key, $default)
     {
         $method = sprintf('get%s', ucfirst($key));
 
-        if (method_exists($this, $method)) {
+        if ($key !== '' && method_exists($this, $method)) {
             return $this->{$method}($default);
-        } elseif (property_exists($this, $key)) {
-            return !empty($this->{$key}) ? $this->{$key} : $default;
         }
 
-        return !empty($this->metas[$key]) ? $this->metas[$key] : $default;
+        if ($key === 'csrf-token' && !array_key_exists($key, $this->metas)) {
+            $value = app()->bound('session') ? csrf_token() : null;
+        } else {
+            $value = $this->isMetadataProperty($key) ? ($this->{$key} ?? null) : ($this->metas[$key] ?? null);
+        }
+
+        return $this->hasValue($value) ? $value : $default;
     }
 
     /**
@@ -115,22 +99,20 @@ class Meta
      */
     public function has(string $key)
     {
-        if (property_exists($this, $key)) {
-            return true;
-        }
-
-        return (!empty($this->metas[$key])) ? true : false;
+        return $this->hasValue($this->get($key));
     }
 
-    /**
-     * Generates HTML for the tag/key.
-     *
-     * @param string $key
-     * @param string $default
-     *
-     * @return string | void
-     */
-    public function tag(string $key, string $default = null)
+    private function isMetadataProperty(string $key): bool
+    {
+        return $key !== 'metas' && $key !== '_constructor' && property_exists($this, $key);
+    }
+
+    private function hasValue($value): bool
+    {
+        return $value !== null && $value !== '' && $value !== false && $value !== [];
+    }
+
+    private function render(string $key, $default)
     {
         if (is_null($value = $this->get($key, $default))) {
             return;
