@@ -8,18 +8,9 @@ use Illuminate\Support\ServiceProvider;
 
 class MetaServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        $lifetime = method_exists($this->app, 'scoped') ? 'scoped' : 'singleton';
-        $this->app->{$lifetime}('meta.scope', static function (): Meta {
-            return new Meta();
-        });
-
+        $this->app->scoped('meta.scope', static fn (): Meta => new Meta());
         $this->app->bind('meta', static function (Application $app): Meta {
             $request = $app['request'] ?? null;
             if (($app['meta.request'] ?? null) !== $request) {
@@ -29,43 +20,34 @@ class MetaServiceProvider extends ServiceProvider
 
             return $app->make('meta.scope');
         });
+        $this->app->alias('meta', Meta::class);
     }
 
-    /**
-     * Get the services provided by the provider.
-     *
-     * @return array
-     */
-    public function provides()
+    public function provides(): array
     {
-        return ['meta'];
+        return ['meta', Meta::class];
     }
 
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
-        Blade::directive('setMeta', function ($arguments) {
-            return "<?php Meta::set($arguments); ?>";
+        Blade::directive('setMeta', function (string $arguments): string {
+            return "<?php \\KFoobar\\LaravelMeta\\Facades\\Meta::set($arguments); ?>";
         });
 
-        Blade::directive('getMeta', function ($arguments): string {
-            return "<?php echo \\KFoobar\\LaravelMeta\\TagContructor::escape((string) Meta::get($arguments)); ?>";
+        Blade::directive('getMeta', function (string $arguments): string {
+            return "<?php echo \\KFoobar\\LaravelMeta\\TagConstructor::escape((string) \\KFoobar\\LaravelMeta\\Facades\\Meta::get($arguments)); ?>";
         });
 
-        Blade::directive('getTag', function ($arguments) {
-            return "<?php echo Meta::tag($arguments); ?>";
+        Blade::directive('getTag', function (string $arguments): string {
+            return "<?php echo \\KFoobar\\LaravelMeta\\Facades\\Meta::tag($arguments); ?>";
         });
 
-        Blade::directive('hasMeta', function ($arguments): string {
-            return "<?php if (Meta::has($arguments)): ?>";
+        Blade::directive('hasMeta', function (string $arguments): string {
+            return "<?php if (\\KFoobar\\LaravelMeta\\Facades\\Meta::has($arguments)): ?>";
         });
 
         Blade::directive('endhasMeta', function (): string {
-            return "<?php endif; ?>";
+            return '<?php endif; ?>';
         });
     }
 }
